@@ -368,6 +368,21 @@ class SyncHelperTests(unittest.TestCase):
 				self.assertEqual(result["start"], {"dateTime": start, "timeZone": "America/Los_Angeles"})
 				self.assertEqual(result["end"], {"dateTime": end, "timeZone": "America/Los_Angeles"})
 
+	def test_allday_event_to_timed_event_uses_until_as_end_time(self):
+		cases = [
+			("D will do mandarin student hours until 4:15pm", "D will do mandarin student hours", "2026-05-17T15:15:00", "2026-05-17T16:15:00"),
+			("Office hours from 2 until 4:15pm", "Office hours", "2026-05-17T14:00:00", "2026-05-17T16:15:00"),
+			("Office hours UNTIL 16:15", "Office hours", "2026-05-17T15:15:00", "2026-05-17T16:15:00"),
+			("Office hours until midnight", "Office hours", "2026-05-16T23:00:00", "2026-05-17T00:00:00"),
+		]
+		for title, summary, start, end in cases:
+			with self.subTest(title=title):
+				event = make_allday_event(summary=title)
+				result = allday_event_to_timed_calendar_event(event, "allday@example.com", "America/Los_Angeles")
+				self.assertEqual(result["summary"], summary)
+				self.assertEqual(result["start"], {"dateTime": start, "timeZone": "America/Los_Angeles"})
+				self.assertEqual(result["end"], {"dateTime": end, "timeZone": "America/Los_Angeles"})
+
 	def test_all_day_housewarming_and_birthday_syncs_from_noon_to_four_pm(self):
 		summary = "Laura and Dominic going to Housewarming and 6th birthday party for Zoe (and Tara and Habib)"
 		event = make_allday_event(summary=f"{summary} from noon to 4pm")

@@ -289,7 +289,8 @@ def allday_event_to_timed_calendar_event(event, source_calendar_id=None, timezon
 		"extendedProperties": {"private": {**SYNC_PRIVATE_PROPS, "syncDirection": ALLDAY_TO_TIMED, "sourceEventId": event.get("id") or "", "sourceCalendarId": source_calendar_id or ""}},
 	}
 	if parsed:
-		start = datetime.combine(start_date, datetime.min.time()).replace(hour=parsed["hour"], minute=parsed["minute"])
+		timed_start_date = start_date + timedelta(days=parsed.get("start_day_offset", 0))
+		start = datetime.combine(timed_start_date, datetime.min.time()).replace(hour=parsed["hour"], minute=parsed["minute"])
 		end = start + timedelta(minutes=parsed["duration_minutes"])
 		body["start"] = {"dateTime": start.isoformat(), "timeZone": timezone_name}
 		body["end"] = {"dateTime": end.isoformat(), "timeZone": timezone_name}
