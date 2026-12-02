@@ -2,8 +2,8 @@ import re
 
 
 TIME_TOKEN = r"(?:(\d{1,2})(?::(\d{2}))?(?:\s*(am|pm))?|(noon|midnight))"
-TIME_RANGE_RE = re.compile(rf"(?<![a-z0-9:]){TIME_TOKEN}\s*(-|–|—|\bto\b|\band\b|\bor\b)\s*{TIME_TOKEN}(?![a-z0-9:])", re.IGNORECASE)
-TIME_RE = re.compile(r"(?<![a-z0-9:])(?:(\d{1,2})(?::(\d{2}))?\s*(am|pm)|([01]?\d|2[0-3]):([0-5]\d)|(noon|midnight))(?![a-z0-9:])", re.IGNORECASE)
+TIME_RANGE_RE = re.compile(rf"(?<![a-z0-9:]){TIME_TOKEN}\s*(-|–|—|\bto\b|\band\b|\bor\b|\buntil\b)\s*{TIME_TOKEN}(?![a-z0-9:])", re.IGNORECASE)
+TIME_RE = re.compile(r"(?<![a-z0-9:])(?:(until)\s+)?(?:(\d{1,2})(?::(\d{2}))?\s*(am|pm)|([01]?\d|2[0-3]):([0-5]\d)|(noon|midnight))(?![a-z0-9:])", re.IGNORECASE)
 TIME_PARTICLE_RE = re.compile(r"\b(?:at|from|around|about|by|btw|between)\s*$", re.IGNORECASE)
 
 
@@ -114,12 +114,17 @@ def parse_allday_title_for_timed_event(title):
 	match = TIME_RE.search(title)
 	if not match:
 		return None
-	if match.group(1):
-		clock = parse_clock(match.group(1), match.group(2), match.group(3))
-	elif match.group(4):
-		clock = parse_clock(match.group(4), match.group(5))
+	until, hour, minute, meridiem, hour_24, minute_24, name = match.groups()
+	if hour_24:
+		clock = parse_clock(hour_24, minute_24)
 	else:
-		clock = parse_clock(*expand_named_time(None, None, None, match.group(6)))
+		clock = parse_clock(*expand_named_time(hour, minute, meridiem, name))
 	if not clock:
 		return None
-	return {"hour": clock[0], "minute": clock[1], "summary": clean_time_from_title(title, match), "duration_minutes": 60}
+	result = {"hour": clock[0], "minute": clock[1], "summary": clean_time_from_title(title, match), "duration_minutes": 60}
+	if until:
+		day_offset, start_minutes = divmod(minutes_after_midnight(clock) - result["duration_minutes"], 24 * 60)
+		result["hour"], result["minute"] = divmod(start_minutes, 60)
+		if day_offset:
+			result["start_day_offset"] = day_offset
+	return result
